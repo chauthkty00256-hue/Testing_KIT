@@ -1,0 +1,112 @@
+name: Mini Shop CI - Automated Tests (SOF309)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      run_only_smoke:
+        description: 'Chi chay nhanh nhom TestNG smoke'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  smoke-tests:
+    name: Job 1 - TestNG Smoke Gate (Required Pass)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run TestNG Smoke Group
+        run: mvn -B test -Ptestng -Dgroups=smoke
+
+      - name: Upload Smoke Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-testng-reports
+          path: |
+            target/surefire-reports/
+            reports/
+          if-no-files-found: warn
+
+  unit-and-servlet-full:
+    name: Job 2 - Full JUnit 5 & TestNG Regression
+    needs: smoke-tests
+    if: ${{ !inputs.run_only_smoke }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run Full JUnit 5 Unit Tests (Includes R-01 Defect Detection)
+        continue-on-error: true
+        run: mvn -B test -Pjunit
+
+      - name: Run Full TestNG Servlet Tests (Includes R-02 Defect Detection)
+        continue-on-error: true
+        run: mvn -B test -Ptestng
+
+      - name: Upload JUnit & TestNG Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-and-testng-reports
+          path: |
+            target/surefire-reports/
+            reports/
+          if-no-files-found: warn
+
+  selenium-ui-tests:
+    name: Job 3 - Selenium 4 POM UI Tests (Chrome Headless)
+    needs: smoke-tests
+    if: ${{ !inputs.run_only_smoke }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Set up Google Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Run Selenium 4 POM Suite (Headless, Includes R-03 Defect Detection)
+        continue-on-error: true
+        run: mvn -B test -Pselenium -Dheadless=true
+
+      - name: Upload Selenium Reports & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-reports-and-screenshots
+          path: |
+            target/surefire-reports/
+            reports/
+            screenshots/
+          if-no-files-found: warn
