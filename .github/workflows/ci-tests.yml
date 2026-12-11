@@ -1,4 +1,4 @@
-name: Mini Shop CI - Automated Tests (SOF309)
+name: Mini Shop CI/CD - Automated Tests & Delivery (SOF309)
 
 on:
   push:
@@ -119,3 +119,56 @@ jobs:
             reports/
             screenshots/
           if-no-files-found: warn
+
+  cd-package-and-release:
+    name: Job 4 - CD Package WAR & GitHub Release
+    needs: [smoke-tests, unit-and-servlet-full, selenium-ui-tests]
+    if: ${{ !inputs.run_only_smoke && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Package Deployable WAR
+        run: mvn -B package -DskipTests
+
+      - name: Upload Deployable WAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: minishop-deployable-war
+          path: target/*.war
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Automated GitHub Pre-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.0-build.${{ github.run_number }}"
+          TITLE="Mini Shop Build #${{ github.run_number }} (${{ github.sha }})"
+          NOTES="Automated CD build from commit ${{ github.sha }} (CI Run #${{ github.run_number }}). Dinh kem file WAR san sang trien khai."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" target/*.war --clobber
+          else
+            gh release create "$TAG" target/*.war --prerelease --title "$TITLE" --notes "$NOTES"
+          fi
+
+      - name: Trigger Optional Cloud Deploy Hook (Staging)
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$DEPLOY_HOOK_URL"
+            echo "Da kich hoat deploy tu dong len Staging thanh cong!"
+          else
+            echo "Chua cau hinh secret DEPLOY_HOOK_URL - bo qua buoc deploy len cloud ngoai (da xuat WAR Artifact & GitHub Pre-Release)."
+          fi
