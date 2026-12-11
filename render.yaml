@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: mini-shop-sof309
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /login
+    autoDeploy: false
+    envVars:
+      - key: PORT
+        value: "8080"

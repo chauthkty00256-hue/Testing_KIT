@@ -1,0 +1,11 @@
+.git
+.github
+.agent
+docs
+reports
+screenshots
+target
+tomcat.8080
+src/test
+*.md
+testng.xml
