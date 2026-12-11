@@ -59,11 +59,17 @@ jobs:
 
       - name: Run Full JUnit 5 Unit Tests (Includes R-01 Defect Detection)
         continue-on-error: true
-        run: mvn -B test -Pjunit
+        run: |
+          mvn -B test -Pjunit
+          mkdir -p target/ci-reports/junit
+          cp -r target/surefire-reports/* target/ci-reports/junit/ 2>/dev/null || true
 
       - name: Run Full TestNG Servlet Tests (Includes R-02 Defect Detection)
         continue-on-error: true
-        run: mvn -B test -Ptestng
+        run: |
+          mvn -B test -Ptestng
+          mkdir -p target/ci-reports/testng
+          cp -r target/surefire-reports/* target/ci-reports/testng/ 2>/dev/null || true
 
       - name: Upload JUnit & TestNG Reports
         if: always()
@@ -71,9 +77,11 @@ jobs:
         with:
           name: junit-and-testng-reports
           path: |
+            target/ci-reports/
             target/surefire-reports/
             reports/
           if-no-files-found: warn
+          retention-days: 14
 
   selenium-ui-tests:
     name: Job 3 - Selenium 4 POM UI Tests (Chrome Headless)
@@ -95,6 +103,7 @@ jobs:
         uses: browser-actions/setup-chrome@v1
         with:
           chrome-version: stable
+          install-chromedriver: true
 
       - name: Run Selenium 4 POM Suite (Headless, Includes R-03 Defect Detection)
         continue-on-error: true

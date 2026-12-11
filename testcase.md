@@ -82,3 +82,19 @@
 | **TC_SE_11** | Xóa sản phẩm vừa tạo trên UI thành công (`TC_PROD_19`) | `ProductsPage` | Đăng nhập `admin` → tạo mới SP `DEL<ts>` → bấm `#btn-delete-<id>` của `DEL<ts>` | Hiển thị `#success-msg` = `"Xoa san pham thanh cong!"`, dòng `tr[data-product-code="DEL<ts>"]` không còn trong bảng | Pass |
 | **TC_SE_12** | Truy cập trực tiếp `/products` khi chưa đăng nhập bị chuyển hướng `/login` (`TC_PROD_02`) | `LoginPage` | Mở trình duyệt mới (chưa login) → điều hướng trực tiếp tới `http://localhost:8080/products` | Trình duyệt bị redirect về `/login`, hiển thị `#login-form` | Pass |
 | **TC_SE_13 🔶** | `[R-03]` Cập nhật sản phẩm trên UI (giữ nguyên mã, đổi tên & giá) (`TC_PROD_15 🔶`) | `ProductsPage` | Đăng nhập `admin` → tạo SP `EDT<ts>` → bấm `#btn-edit-<id>` → giữ nguyên mã `EDT<ts>`, đổi tên `"SP Da Sua"`, giá `"250000"` → bấm `#btn-save` *(dọn dẹp xóa `EDT<ts>` cuối ca)* | **Theo `BR-PROD-02`:** Hiển thị `#success-msg` = `"Cap nhat san pham thanh cong!"` *(thực tế báo `"Ma san pham da ton tai"` + ảnh `FAILED_*` — lỗi `R-03`)* | Fail (`R-03`) |
+
+---
+
+## 4. Bảng Tổng Hợp Trình Bày / Bảo Vệ (Theo Yêu Cầu 4 — `README.md`)
+
+| Báo cáo / Trình bày | JUnit 5 (Unit Test) | TestNG (Servlet & Group Test) | Selenium 4 (E2E UI POM) |
+| :--- | :--- | :--- | :--- |
+| **Testcase (`testcase.md`)** | **30 TC** logic (`TC_JU_01` – `TC_JU_30`, mở rộng thành **53 lượt chạy** nhờ `@ParameterizedTest`) — vượt mốc ≥ 12 TC | **11 TC** (`TC_TN_01` – `TC_TN_11`), gồm **5 TC `smoke`** (`TC_TN_01`, `02`, `05`, `07`, `08`) — vượt mốc ≥ 8 TC & ≥ 3 `smoke` | **13 TC** (`TC_SE_01` – `TC_SE_13`): Register **3 TC**, Login/Logout **4 TC**, CRUD + Search **6 TC** — vượt mốc ≥ 8 TC |
+| **Các class đã code** | `AuthServiceTest.java`, `ProductServiceTest.java`, `DiscountServiceTest.java` | `LoginServletTestNG.java`, `RegisterServletTestNG.java`, `ProductServletTestNG.java`, `TestNGReportListener.java`, `testng.xml` | `BasePage`, `LoginPage`, `RegisterPage`, `ProductsPage`; `BaseUiTest`, `LoginSeleniumTest`, `RegisterSeleniumTest`, `ProductSeleniumTest`; `DriverManager`, `DataGenerator`, `EmbeddedServerHelper`, `SeleniumReportExtension` |
+| **Kết quả & Report thực tế** | `mvn test -Pjunit`: **51/53 Pass, 2 Fail** (`TC_JU_29 🔶`, `TC_JU_30 🔶` — bắt bug thật **`R-01`** tại `DiscountService.java` dòng 36, 40). Report: `target/surefire-reports/` | • `mvn test -Ptestng -Dgroups=smoke`: **5/5 Pass**<br>• `mvn test -Ptestng`: **10/11 Pass, 1 Fail** (`TC_TN_11 🔶` — bắt bug bảo mật **`R-02`** tại `ProductServlet.doPost` dòng 49). Report: `reports/extent-testng-report.html`, `reports/TestNG_Results.xlsx` | `mvn test -Pselenium`: **12/13 Pass, 1 Fail** (`TC_SE_13 🔶` — bắt bug lệch field **`R-03`** giữa `products.jsp` dòng 40 và `ProductServlet.java` dòng 51). Report: `reports/extent-selenium-report.html`, `reports/Selenium_Results.xlsx`, ảnh lỗi `screenshots/FAILED_*.png` |
+
+> **Liên kết tài liệu bảo vệ:**
+> - Chi tiết 3 lỗi phát hiện trong mã nguồn DEV (`src/main/`): [`docs/BUG_REPORTS.md`](docs/BUG_REPORTS.md)
+> - Nhật ký ứng dụng AI (Prompt & Chỉnh sửa — Y6): [`docs/AI_LOGS.md`](docs/AI_LOGS.md)
+> - Pipeline CI/CD GitHub Actions (Y5): [`.github/workflows/ci-tests.yml`](.github/workflows/ci-tests.yml)
+
